@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课堂互动辅助工具</title>
+    <style>
+        /* 通用样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            text-align: center;
+            background-color: #f0f9ff;
+            background-image: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            color: #1e40af;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+        
+        .function-btn {
+            padding: 18px 36px;
+            font-size: 20px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            min-width: 180px;
+        }
+        
+        .function-btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+        
+        .function-btn:active {
+            transform: scale(0.98);
+        }
+        
+        /* 功能按钮颜色 - 青春活力风格 */
+        #call-name-btn {
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        #group-btn {
+            background: linear-gradient(45deg, #00f260 0%, #0575e6 100%);
+        }
+        
+        #quiz-btn {
+            background: linear-gradient(45deg, #ff8008 0%, #ffc837 100%);
+        }
+        
+        #timer-btn {
+            background: linear-gradient(45deg, #8a2be2 0%, #4b0082 100%);
+        }
+        
+        #ai-chat-btn {
+            background: linear-gradient(45deg, #ff6b6b 0%, #ee5a24 100%);
+        }
+        
+        /* 结果显示区通用样式 */
+        .result-container {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .result-content {
+            font-size: 20px;
+            color: #555;
+            line-height: 1.8;
+        }
+        
+        /* 倒计时样式 */
+        #timer-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FF4444;
+            padding: 40px 0;
+        }
+        
+        .timer-paused {
+            opacity: 0.7;
+        }
+        
+        .timer-paused::after {
+            content: "（已暂停）";
+            font-size: 20px;
+            margin-left: 10px;
+        }
+        
+        .timer-controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .timer-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            color: white;
+        }
+        
+        .start-timer {
+            background-color: #4CAF50;
+        }
+        
+        .pause-timer {
+            background-color: #FF9800;
+        }
+        
+        .reset-timer {
+            background-color: #f44336;
+        }
+        
+        /* AI聊天样式 */
+        #ai-chat-display {
+            padding: 0;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .chat-history {
+            width: 80%;
+            height: 400px;
+            background-color: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            padding: 15px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 16px;
+        }
+        
+        .chat-input-area {
+            width: 80%;
+            display: flex;
+            gap: 10px;
+        }
+        
+        #ai-chat-input {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 60%;
+        }
+        
+        #send-ai-message {
+            padding: 10px 20px;
+            background-color: #FF4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        #send-ai-message:hover {
+            background-color: #cc0000;
+        }
+        
+        .loading-indicator {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 分组样式 */
+        .group-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .group-item {
+            background-color: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            min-width: 200px;
+            border-left: 4px solid #34A853;
+        }
+        
+        .group-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #34A853;
+        }
+        
+        /* 答题游戏样式 */
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+            align-items: center;
+        }
+        
+        .quiz-option {
+            padding: 10px 20px;
+            width: 80%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .quiz-option:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .quiz-option.correct {
+            background-color: #dff0d8;
+            border-color: #3c763d;
+            color: #3c763d;
+        }
+        
+        .quiz-option.incorrect {
+            background-color: #f2dede;
+            border-color: #a94442;
+            color: #a94442;
+        }
+        
+        /* 自定义模态对话框样式 - 题目窗口 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            padding-top: 50px;
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 0 auto;
+            padding: 40px;
+            border: none;
+            border-radius: 20px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: modalAppear 0.4s ease-out;
+        }
+        
+        @keyframes modalAppear {
+            from {opacity: 0; transform: translateY(-50px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+        
+        .modal-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1e40af;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .modal-message {
+            font-size: 24px;
+            line-height: 1.8;
+            color: #333;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .modal-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-sizing: border-box;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .modal-btn {
+            padding: 12px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            min-width: 120px;
+        }
+        
+        .modal-btn-primary {
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .modal-btn-secondary {
+            background-color: #f0f0f0;
+            color: #666;
+        }
+        
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .modal-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .button-group {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .function-btn {
+                width: 90%;
+                max-width: 400px;
+                padding: 15px 25px;
+                font-size: 18px;
+            }
+            
+            h1 {
+                font-size: 28px;
+            }
+            
+            .modal-content {
+                width: 95%;
+                padding: 25px;
+            }
+            
+            .modal-message {
+                font-size: 20px;
+            }
+            
+            .chat-container, .chat-input-area, .chat-history {
+                width: 100%;
+            }
+        }
+        
+        /* 点名次数样式 */
+        .call-count {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 2px 8px;
+            background-color: #e3f2fd;
+            color: #1976d2;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        /* 分组结果中的点名次数样式 */
+        .group-item span.call-count {
+            background-color: #e8f5e9;
+            color: #388e3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>课堂互动辅助工具</h1>
+        
+        <!-- 功能按钮组 -->
+        <div class="button-group">
+            <button id="call-name-btn" class="function-btn">智能随机点名</button>
+            <button id="group-btn" class="function-btn">学生随机分组</button>
+            <button id="quiz-btn" class="function-btn">知识答题游戏</button>
+            <button id="timer-btn" class="function-btn">课堂倒计时</button>
+            <button id="ai-chat-btn" class="function-btn">AI教学助手</button>
+        </div>
+        
+        <!-- 随机点名结果显示区 -->
+        <div id="call-name-result" class="result-container">
+            <h2 class="result-title">随机点名结果</h2>
+            <div class="result-content" id="call-name-content"></div>
+        </div>
+        
+        <!-- 分组结果显示区 -->
+        <div id="group-result" class="result-container">
+            <h2 class="result-title">分组结果</h2>
+            <div class="result-content" id="group-content">
+                <div class="group-list" id="group-list"></div>
+            </div>
+        </div>
+        
+        <!-- 答题游戏结果显示区 -->
+        <div id="quiz-result" class="result-container">
+            <h2 class="result-title">答题游戏</h2>
+            <div class="result-content" id="quiz-content">
+                <div id="question-container"></div>
+                <div class="quiz-options" id="options-container"></div>
+                <div id="quiz-feedback" style="margin-top: 20px; font-size: 18px;"></div>
+            </div>
+        </div>
+        
+        <!-- 倒计时显示区 -->
+        <div id="timer-result" class="result-container">
+            <div id="timer-display">00:00:00</div>
+            <div class="timer-controls">
+                <button class="timer-btn" id="set-timer">设置时间</button>
+                <button class="timer-btn reset-timer" id="reset-timer">重置</button>
+            </div>
+        </div>
+        
+        <!-- AI聊天显示区 -->
+        <div id="ai-chat-result" class="result-container" id="ai-chat-display">
+            <div class="chat-container">
+                <div class="chat-history" id="chat-history">
+                    <p><strong>AI：</strong>你好，我是数字老师小白，有什么教学问题可以问我哦~</p>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="ai-chat-input" placeholder="请输入你的教学问题，如'如何讲解勾股定理'">
+                    <button id="send-ai-message">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义模态对话框HTML结构 -->
+    <div id="custom-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="modal-title"></h2>
+            <p class="modal-message" id="modal-message"></p>
+            <input type="text" id="modal-input" class="modal-input" style="display: none;">
+            <div class="modal-buttons" id="modal-buttons">
+                <button id="modal-confirm" class="modal-btn modal-btn-primary">确定</button>
+                <button id="modal-cancel" class="modal-btn modal-btn-secondary">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 通用函数：隐藏所有结果显示区
+        function hideAllDisplays() {
+            const resultContainers = document.querySelectorAll('.result-container');
+            resultContainers.forEach(container => {
+                container.style.display = 'none';
+            });
+        }
+
+        // 自定义模态对话框函数
+        let modalResolve = null;
+        const customModal = document.getElementById('custom-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalInput = document.getElementById('modal-input');
+        const modalButtons = document.getElementById('modal-buttons');
+        const modalConfirm = document.getElementById('modal-confirm');
+        const modalCancel = document.getElementById('modal-cancel');
+
+        // 显示自定义消息框（替代alert）
+        function showAlert(title, message) {
+            return new Promise((resolve) => {
+                modalResolve = resolve;
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalInput.style.display = 'none';
+                modalButtons.style.display = 'flex';
+                modalCancel.style.display = 'none'; // 只显示确定按钮
+                customModal.style.display = 'block';
+            });
+        }
+
+        // 显示自定义确认框（替代confirm）
+        function showConfirm(title, message) {
+            return new Promise((resolve) => {
+                modalResolve = resolve;
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalInput.style.display = 'none';
+                modalButtons.style.display = 'flex';
+                modalCancel.style.display = 'inline-block'; // 显示取消按钮
+                customModal.style.display = 'block';
+            });
+        }
+
+        // 显示自定义输入框（替代prompt）
+        function showPrompt(title, message, defaultValue = '') {
+            return new Promise((resolve) => {
+                modalResolve = resolve;
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                modalInput.value = defaultValue;
+                modalInput.style.display = 'block';
+                modalButtons.style.display = 'flex';
+                modalCancel.style.display = 'inline-block'; // 显示取消按钮
+                customModal.style.display = 'block';
+                // 自动聚焦输入框
+                setTimeout(() => modalInput.focus(), 100);
+            });
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            customModal.style.display = 'none';
+        }
+
+        // 模态框事件监听
+        modalConfirm.addEventListener('click', function() {
+            if (modalInput.style.display !== 'none') {
+                modalResolve(modalInput.value);
+            } else {
+                modalResolve(true);
+            }
+            closeModal();
+        });
+
+        modalCancel.addEventListener('click', function() {
+            modalResolve(null);
+            closeModal();
+        });
+
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(event) {
+            if (event.target === customModal) {
+                closeModal();
+            }
+        });
+
+        // 按ESC键关闭模态框
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && customModal.style.display === 'block') {
+                modalResolve(null);
+                closeModal();
+            }
+        });
+        
+        // 1. 智能随机点名功能
+        document.getElementById('call-name-btn').addEventListener('click', async function() {
+            hideAllDisplays();
+            const resultContainer = document.getElementById('call-name-result');
+            const resultContent = document.getElementById('call-name-content');
+            
+            try {
+                // 从腾讯文档读取学生数据
+                const studentData = await fetchStudentDataFromTencentDocs();
+                
+                if (!studentData || studentData.length === 0) {
+                    resultContent.textContent = '未读取到学生数据，请检查表格链接或权限。';
+                    resultContainer.style.display = 'block';
+                    return;
+                }
+                
+                // 获取本地存储的点名次数记录
+                const localCallRecords = getLocalCallRecords();
+                
+                // 合并腾讯文档数据和本地记录
+                const studentsWithLocalCounts = studentData.map(student => ({
+                    ...student,
+                    count: localCallRecords[student.name] || student.count || '0'
+                }));
+                
+                // 优先选择被点名次数最少的学生
+                studentsWithLocalCounts.sort((a, b) => parseInt(a.count || 0) - parseInt(b.count || 0));
+                
+                // 最多从点名次数最少的前5名中随机选1人
+                const minCount = parseInt(studentsWithLocalCounts[0].count || 0);
+                const candidates = studentsWithLocalCounts.filter(student => parseInt(student.count || 0) === minCount);
+                const selectedIndex = Math.floor(Math.random() * Math.min(candidates.length, 5));
+                const selectedStudent = candidates[selectedIndex];
+                
+                // 更新后的点名次数
+                const newCount = (parseInt(selectedStudent.count || 0) + 1).toString();
+                
+                // 保存更新后的点名次数到本地存储
+                updateLocalCallRecord(selectedStudent.name, newCount);
+                
+                // 显示结果
+                resultContent.innerHTML = `
+                    <p>选中学生：${selectedStudent.name}</p>
+                    <p>更新后的点名次数：${newCount}</p>
+                    <p style="color: #28a745; font-size: 16px; margin-top: 20px;">✓ 已自动更新本地点名记录</p>
+                    <p style="color: #666; font-size: 14px;">提示：如需同步到腾讯文档，请手动更新</p>
+                `;
+                
+                resultContainer.style.display = 'block';
+            } catch (error) {
+                console.error('点名功能出错：', error);
+                if (error.message.includes('NetworkError')) {
+                    resultContent.textContent = '网络连接错误，请检查网络连接。';
+                } else {
+                    resultContent.textContent = '未读取到学生数据，请检查表格链接或权限。';
+                }
+                resultContainer.style.display = 'block';
+            }
+        });
+        
+        // 从腾讯文档读取数据（无后端版本，直接从浏览器获取）
+        async function fetchStudentDataFromTencentDocs() {
+            // 使用用户提供的腾讯文档链接
+            const TENCENT_DOCS_URL = "https://docs.qq.com/sheet/DY1doVHRhWGRxUWpO?tab=BB08J2";
+            
+            try {
+                // 尝试直接从浏览器获取腾讯文档数据（通过公开分享的CSV格式）
+                const csvUrl = TENCENT_DOCS_URL.replace('sheet', 'csv');
+                console.log('尝试获取腾讯文档CSV数据：', csvUrl);
+                
+                // 直接从浏览器请求CSV数据
+                const response = await fetch(csvUrl);
+                const csvText = await response.text();
+                
+                // 解析CSV数据为JSON格式
+                const studentData = parseCSVToJSON(csvText);
+                
+                if (studentData && studentData.length > 0) {
+                    console.log('成功获取真实学生数据');
+                    return studentData;
+                } else {
+                    console.warn('CSV数据解析失败，使用模拟数据');
+                    // 如果直接获取CSV失败，直接使用模拟数据
+                    return getMockStudentData();
+                }
+            } catch (error) {
+                console.error('从腾讯文档获取数据失败：', error);
+                // 请求失败时，直接使用模拟数据，不进行用户交互
+                return getMockStudentData();
+            }
+        }
+        
+        // CSV解析辅助函数
+        function parseCSVToJSON(csvText) {
+            try {
+                // 处理可能的BOM字符
+                const cleanCsvText = csvText.replace(/^\ufeff/, '');
+                const lines = cleanCsvText.split('\n');
+                
+                if (lines.length < 2) return [];
+                
+                // 获取标题行
+                const headers = lines[0].split(',').map(h => h.trim());
+                
+                // 解析数据行
+                return lines.slice(1).filter(line => line.trim()).map(line => {
+                    const values = line.split(',');
+                    const student = {};
+                    headers.forEach((header, index) => {
+                        // 确保中文能正确处理
+                        student[header] = values[index] ? values[index].trim() : '';
+                    });
+                    return student;
+                });
+            } catch (error) {
+                console.error('CSV解析失败：', error);
+                return [];
+            }
+        }
+        
+        // 提供内置模拟学生数据的函数 - 用户可直接在此配置模拟数据
+        function getMockStudentData() {
+            // 检查本地是否有手动导入的学生数据
+            const manualData = localStorage.getItem('manualStudentData');
+            if (manualData) {
+                try {
+                    return JSON.parse(manualData);
+                } catch (error) {
+                    console.error('解析手动导入数据失败：', error);
+                }
+            }
+            
+            // 如果没有手动导入数据，返回默认模拟数据
+            // 【用户可修改】下面是默认模拟学生数据，您可以直接在文件中修改这些数据
+            return [
+                { name: '张三', count: '2' },
+                { name: '李四', count: '1' },
+                { name: '王五', count: '3' },
+                { name: '赵六', count: '1' },
+                { name: '钱七', count: '2' },
+                { name: '孙八', count: '0' },
+                { name: '周九', count: '1' },
+                { name: '吴十', count: '0' },
+                { name: '郑十一', count: '2' },
+                { name: '王十二', count: '3' },
+                { name: '冯十三', count: '0' },
+                { name: '陈十四', count: '1' }
+                // 您可以根据需要添加更多学生数据，格式为：{ name: '学生姓名', count: '0' }
+            ];
+        }
+        
+        // 本地存储相关函数 - 用于记录点名次数
+        function getLocalCallRecords() {
+            try {
+                const records = localStorage.getItem('callRecords');
+                return records ? JSON.parse(records) : {};
+            } catch (error) {
+                console.error('获取本地记录失败：', error);
+                return {};
+            }
+        }
+        
+        function updateLocalCallRecord(studentName, count) {
+            try {
+                const records = getLocalCallRecords();
+                records[studentName] = count;
+                localStorage.setItem('callRecords', JSON.stringify(records));
+            } catch (error) {
+                console.error('更新本地记录失败：', error);
+            }
+        }
+        
+        // 2. 学生随机分组功能
+        document.getElementById('group-btn').addEventListener('click', async function() {
+            hideAllDisplays();
+            const resultContainer = document.getElementById('group-result');
+            const groupList = document.getElementById('group-list');
+            
+            try {
+                // 获取学生数据
+                const studentData = await fetchStudentDataFromTencentDocs();
+                
+                if (!studentData || studentData.length < 2) {
+                    showAlert('数据不足', '至少需要2名学生才能进行分组');
+                    return;
+                }
+                
+                // 获取本地存储的点名次数记录
+                const localCallRecords = getLocalCallRecords();
+                
+                // 合并腾讯文档数据和本地记录
+                const studentsWithLocalCounts = studentData.map(student => ({
+                    ...student,
+                    count: localCallRecords[student.name] || student.count || '0'
+                }));
+                
+                // 询问用户需要分成几组
+                const groupCountStr = await showPrompt(
+                    '分组设置', 
+                    `共有 ${studentData.length} 名学生，请输入要分成的组数（建议每组3-5人）`, 
+                    '4'
+                );
+                
+                if (!groupCountStr) return; // 用户取消
+                
+                const groupCount = parseInt(groupCountStr);
+                if (isNaN(groupCount) || groupCount < 1 || groupCount >= studentData.length) {
+                    showAlert('输入错误', '请输入有效的组数（1到' + (studentData.length - 1) + '之间）');
+                    return;
+                }
+                
+                // 随机打乱学生顺序
+                const shuffledStudents = [...studentsWithLocalCounts].sort(() => Math.random() - 0.5);
+                
+                // 平均分组分派学生
+                const groups = Array.from({ length: groupCount }, () => []);
+                shuffledStudents.forEach((student, index) => {
+                    const groupIndex = index % groupCount;
+                    groups[groupIndex].push({
+                        name: student.name,
+                        count: student.count
+                    });
+                });
+                
+                // 显示分组结果
+                groupList.innerHTML = '';
+                groups.forEach((group, index) => {
+                    const groupElement = document.createElement('div');
+                    groupElement.className = 'group-item';
+                    
+                    // 构建组内学生列表，显示姓名和点名次数
+                    const studentList = group.map(student => 
+                        `<p>${student.name}<span class="call-count">${student.count}</span></p>`
+                    ).join('');
+                    
+                    groupElement.innerHTML = `
+                        <div class="group-header">第 ${index + 1} 组（${group.length}人）</div>
+                        ${studentList}
+                    `;
+                    
+                    groupList.appendChild(groupElement);
+                });
+                
+                resultContainer.style.display = 'block';
+            } catch (error) {
+                console.error('分组功能出错：', error);
+                showAlert('错误', '分组功能出现错误，请稍后重试');
+            }
+        });
+        
+        // 3. 知识答题游戏功能 - 支持教师输入知识点、题型和题数，由大模型出题
+        let quizQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        
+        document.getElementById('quiz-btn').addEventListener('click', async function() {
+            hideAllDisplays();
+            const resultContainer = document.getElementById('quiz-result');
+            resultContainer.style.display = 'block';
+            
+            // 显示等待提示
+            const questionContainer = document.getElementById('question-container');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('quiz-feedback');
+            
+            questionContainer.innerHTML = '<p>正在准备答题游戏，请稍候...</p>';
+            optionsContainer.innerHTML = '';
+            feedbackContainer.innerHTML = '';
+            
+            // 首先让教师输入知识点、题型和题数
+            await setupQuizByAI();
+        });
+        
+        // 设置答题游戏参数并由AI生成题目
+        async function setupQuizByAI() {
+            // 1. 获取教师输入的知识点
+            const knowledgePoints = await showPrompt(
+                '设置答题游戏', 
+                '请输入要考察的知识点（例如：JavaScript数据类型、HTML标签用法）', 
+                'JavaScript基础知识'
+            );
+            
+            if (!knowledgePoints) return; // 用户取消
+            
+            // 2. 获取教师选择的题型
+            const questionType = await showPrompt(
+                '设置答题类型', 
+                '请选择题型（单选题/多选题/判断题）', 
+                '单选题'
+            );
+            
+            if (!questionType) return; // 用户取消
+            
+            // 3. 获取教师设置的题数
+            const questionCountStr = await showPrompt(
+                '设置题数', 
+                '请输入题目数量（建议5-10题）', 
+                '5'
+            );
+            
+            if (!questionCountStr) return; // 用户取消
+            
+            const questionCount = parseInt(questionCountStr);
+            if (isNaN(questionCount) || questionCount < 1 || questionCount > 20) {
+                showAlert('输入错误', '请输入有效的题目数量（1-20之间）');
+                return;
+            }
+            
+            // 显示加载状态
+            const questionContainer = document.getElementById('question-container');
+            questionContainer.innerHTML = `<p>正在生成题目，请稍候...</p>`;
+            
+            try {
+                // 调用AI生成题目
+                const quizPrompt = `
+请为${knowledgePoints}知识点生成${questionCount}道${questionType}，要求如下：
+1. 题目要贴合知识点，有代表性
+2. 每个题目提供4个选项
+3. 请以JSON格式返回题目数据，格式如下：
+{
+  "questions": [
+    {
+      "question": "题目内容",
+      "options": ["选项1", "选项2", "选项3", "选项4"],
+      "correct": 正确选项的索引（从0开始）
+    }
+  ]
+}
+请确保JSON格式正确，不要包含任何JSON之外的内容。
+`;
+                
+                // 调用豆包API生成题目
+                const aiResponse = await callDoubaoAPI(quizPrompt);
+                
+                // 解析AI返回的JSON数据
+                const quizData = JSON.parse(aiResponse);
+                quizQuestions = quizData.questions;
+                
+                if (!quizQuestions || quizQuestions.length === 0) {
+                    throw new Error('未能生成有效题目');
+                }
+                
+                // 初始化并开始答题游戏
+                initQuiz();
+            } catch (error) {
+                console.error('生成题目失败：', error);
+                questionContainer.innerHTML = '<p>生成题目失败，请稍后重试</p>';
+                setTimeout(() => {
+                    document.getElementById('quiz-result').style.display = 'none';
+                }, 2000);
+            }
+        }
+        
+        function initQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion(currentQuestionIndex);
+        }
+        
+        function showQuestion(index) {
+            if (index >= quizQuestions.length) {
+                showQuizResult();
+                return;
+            }
+            
+            const question = quizQuestions[index];
+            const questionContainer = document.getElementById('question-container');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('quiz-feedback');
+            
+            // 显示题目
+            questionContainer.innerHTML = `<p>第 ${index + 1}/${quizQuestions.length} 题：${question.question}</p>`;
+            
+            // 清空选项和反馈
+            optionsContainer.innerHTML = '';
+            feedbackContainer.innerHTML = '';
+            
+            // 显示选项
+            question.options.forEach((option, optIndex) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'quiz-option';
+                optionElement.textContent = option;
+                optionElement.addEventListener('click', () => checkAnswer(optIndex, question.correct));
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+        
+        function checkAnswer(selectedIndex, correctIndex) {
+            const options = document.querySelectorAll('.quiz-option');
+            const feedbackContainer = document.getElementById('quiz-feedback');
+            
+            // 禁用所有选项
+            options.forEach(option => option.removeEventListener('click', checkAnswer));
+            
+            // 标记正确和错误选项
+            options.forEach((option, index) => {
+                if (index === correctIndex) {
+                    option.classList.add('correct');
+                } else if (index === selectedIndex) {
+                    option.classList.add('incorrect');
+                }
+            });
+            
+            // 更新分数
+            if (selectedIndex === correctIndex) {
+                score++;
+                feedbackContainer.textContent = '回答正确！加1分';
+                feedbackContainer.style.color = '#28a745';
+            } else {
+                feedbackContainer.textContent = `回答错误！正确答案是：${quizQuestions[currentQuestionIndex].options[correctIndex]}`;
+                feedbackContainer.style.color = '#dc3545';
+            }
+            
+            // 延迟显示下一题
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion(currentQuestionIndex);
+            }, 2000);
+        }
+        
+        function showQuizResult() {
+            const questionContainer = document.getElementById('question-container');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('quiz-feedback');
+            
+            questionContainer.innerHTML = `<p>答题结束！</p>`;
+            optionsContainer.innerHTML = '';
+            feedbackContainer.innerHTML = `
+                <p>你的得分：${score}/${quizQuestions.length}</p>
+                <p>正确率：${Math.round((score / quizQuestions.length) * 100)}%</p>
+                <button class="modal-btn modal-btn-primary" style="margin-top: 10px;" onclick="initQuiz()">重新开始</button>
+            `;
+        }
+        
+        // 4. 课堂倒计时功能 - 简化版：设置时间后自动开始计时
+        let timerInterval;
+        let totalSeconds = 0;
+        
+        document.getElementById('timer-btn').addEventListener('click', function() {
+            hideAllDisplays();
+            const resultContainer = document.getElementById('timer-result');
+            resultContainer.style.display = 'block';
+            updateTimerDisplay();
+            
+            // 自动弹出时间设置对话框
+            setTimeout(() => {
+                document.getElementById('set-timer').click();
+            }, 500);
+        });
+        
+        document.getElementById('reset-timer').addEventListener('click', function() {
+            resetTimer();
+        });
+        
+        document.getElementById('set-timer').addEventListener('click', async function() {
+            const timeInput = await showPrompt(
+                '设置倒计时', 
+                '请输入倒计时时间（格式：时:分:秒，例如 0:5:0 表示5分钟）', 
+                '0:5:0'
+            );
+            
+            if (timeInput) {
+                const [hours, minutes, seconds] = timeInput.split(':').map(Number);
+                if (!isNaN(hours) && !isNaN(minutes) && !isNaN(seconds)) {
+                    totalSeconds = hours * 3600 + minutes * 60 + seconds;
+                    if (totalSeconds > 0) {
+                        resetTimer();
+                        updateTimerDisplay();
+                        startTimer(); // 设置时间后自动开始计时
+                    } else {
+                        showAlert('输入错误', '请输入有效的时间');
+                    }
+                } else {
+                    showAlert('输入错误', '请使用正确的格式（时:分:秒）');
+                }
+            }
+        });
+        
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                if (totalSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    showAlert('时间到', '倒计时结束！');
+                    return;
+                }
+                
+                totalSeconds--;
+                updateTimerDisplay();
+            }, 1000);
+        }
+        
+        function resetTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            updateTimerDisplay();
+        }
+        
+        function updateTimerDisplay() {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            
+            const displayString = `${padZero(hours)}:${padZero(minutes)}:${padZero(seconds)}`;
+            document.getElementById('timer-display').textContent = displayString;
+        }
+        
+        function padZero(num) {
+            return num < 10 ? `0${num}` : num;
+        }
+        
+        // 5. AI教学助手功能
+        document.getElementById('ai-chat-btn').addEventListener('click', function() {
+            hideAllDisplays();
+            document.getElementById('ai-chat-result').style.display = 'block';
+        });
+        
+        document.getElementById('send-ai-message').addEventListener('click', async function() {
+            sendAiMessage();
+        });
+        
+        // 支持回车键发送消息
+        document.getElementById('ai-chat-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendAiMessage();
+            }
+        });
+        
+        async function sendAiMessage() {
+            const input = document.getElementById('ai-chat-input');
+            const message = input.value.trim();
+            const chatHistory = document.getElementById('chat-history');
+            const sendButton = document.getElementById('send-ai-message');
+            
+            if (!message) return;
+            
+            // 添加用户消息到历史记录
+            chatHistory.innerHTML += `<p><strong>你：</strong>${message}</p>`;
+            input.value = '';
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            
+            // 禁用发送按钮并显示加载状态
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<span class="loading-indicator"></span> 发送中...';
+            
+            try {
+                // 调用豆包大模型API（直接从浏览器调用，无需后端）
+                const response = await callDoubaoAPI(message);
+                
+                // 添加AI回复到历史记录
+                chatHistory.innerHTML += `<p><strong>AI：</strong>${response}</p>`;
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            } catch (error) {
+                console.error('调用AI失败：', error);
+                chatHistory.innerHTML += `<p><strong>系统：</strong>调用失败，请稍后重试</p>`;
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            } finally {
+                // 恢复发送按钮状态
+                sendButton.disabled = false;
+                sendButton.textContent = '发送';
+            }
+        }
+        
+        // 调用豆包API的函数 - 使用真实接口（直接从浏览器调用）
+        async function callDoubaoAPI(prompt) {
+            // API配置信息
+            const API_KEY = "771ab1dc-d87e-44a6-9ba9-9ef52287009b";
+            const API_URL = "https://ark.cn-beijing.volces.com/api/v3/chat/completions";
+            const MODEL = "doubao-pro-32k-241215";
+
+            try {
+                // 发送API请求
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [
+                            { role: "system", content: "你是人工智能助手，专门为教师提供教学相关的帮助和支持。" },
+                            { role: "user", content: prompt }
+                        ]
+                    })
+                });
+
+                // 处理响应
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`API请求失败: ${errorData?.error?.message || '未知错误'}`);
+                }
+                
+                const data = await response.json();
+                
+                // 返回AI回复
+                if (data?.choices && data.choices.length > 0 && data.choices[0]?.message?.content) {
+                    return data.choices[0].message.content;
+                } else {
+                    throw new Error('API返回格式错误');
+                }
+            } catch (error) {
+                console.error('调用AI API失败：', error);
+                // 在API调用失败时提供友好的错误提示
+                return `抱歉，目前AI服务暂时无法使用。错误信息：${error.message || '未知错误'}`;
+            }
+        }
+    </script>
+</body>
+</html>
